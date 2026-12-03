@@ -30,6 +30,7 @@ services:
     <<: *restart_policy
     pull_policy: missing
     stop_grace_period: "3s"
+    mem_limit: 1024m
     volumes:
       - "${PGDATA:-./data/postgres}:/var/lib/postgresql/data"
     environment:
@@ -45,6 +46,7 @@ services:
 
   cache:
     image: memcached
+    mem_limit: 128m
     <<: *restart_policy
     pull_policy: missing
 
@@ -52,6 +54,7 @@ services:
     <<: *app
     command: "./docker/prod/web"
     hostname: "${OPENPROJECT_HOST__NAME:-localhost}"
+    mem_limit: 3072m
     depends_on:
       db:
         condition: service_healthy
@@ -69,6 +72,7 @@ services:
   worker:
     <<: *app
     command: "./docker/prod/worker"
+    mem_limit: 1536m
     depends_on:
       db:
         condition: service_healthy
@@ -80,6 +84,7 @@ services:
   cron:
     <<: *app
     command: "./docker/prod/cron"
+    mem_limit: 1536m
     depends_on:
       db:
         condition: service_healthy
@@ -92,6 +97,7 @@ services:
     <<: *app
     command: "./docker/prod/seeder"
     restart: on-failure
+    mem_limit: 2048m
     depends_on:
       db:
         condition: service_healthy
@@ -101,6 +107,7 @@ services:
   hocuspocus:
     image: openproject/hocuspocus:17.6.0
     pull_policy: missing
+    mem_limit: 512m
     environment:
       SECRET: ${COLLABORATIVE_SERVER_SECRET:-OVERRIDE_ME_PLEASE}
       OPENPROJECT_URL: "http://web:${APP_PORT:-8080}"
