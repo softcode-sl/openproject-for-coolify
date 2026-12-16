@@ -15,7 +15,7 @@ x-op-app: &app
     OPENPROJECT_RAILS__RELATIVE__URL__ROOT: "${OPENPROJECT_RAILS__RELATIVE__URL__ROOT:-}"
     OPENPROJECT_COLLABORATIVE__EDITING__HOCUSPOCUS__URL: "wss://${OPENPROJECT_HOST__NAME:-localhost}/hocuspocus"
     OPENPROJECT_COLLABORATIVE__EDITING__HOCUSPOCUS__SECRET: "${COLLABORATIVE_SERVER_SECRET:-OVERRIDE_ME_PLEASE}"
-    DATABASE_URL: "postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-p4ssw0rd}@db/${POSTGRES_DB:-openproject}?pool=20&encoding=unicode&reconnect=true"
+    DATABASE_URL: "postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-p4ssw0rd}@${POSTGRES_HOST:-localhost}/${POSTGRES_DB:-openproject}?pool=20&encoding=unicode&reconnect=true"
     RAILS_MIN_THREADS: ${RAILS_MIN_THREADS:-4}
     RAILS_MAX_THREADS: ${RAILS_MAX_THREADS:-16}
     # set to true to enable the email receiving feature. See ./docker/cron for more options
@@ -25,25 +25,6 @@ x-op-app: &app
     - "${OPDATA:-./data/assets}:/var/openproject/assets"
 
 services:
-  db:
-    image: postgres:${POSTGRES_VERSION:-17}
-    <<: *restart_policy
-    pull_policy: missing
-    stop_grace_period: "3s"
-    mem_limit: 1024m
-    volumes:
-      - "${PGDATA:-./data/postgres}:/var/lib/postgresql/data"
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-p4ssw0rd}
-      POSTGRES_DB: ${POSTGRES_DB:-openproject}
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-openproject}"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 20s
-
   cache:
     image: memcached
     mem_limit: 128m
@@ -56,8 +37,6 @@ services:
     hostname: "${OPENPROJECT_HOST__NAME:-localhost}"
     mem_limit: 3072m
     depends_on:
-      db:
-        condition: service_healthy
       cache:
         condition: service_started
       seeder:
@@ -74,8 +53,6 @@ services:
     command: "./docker/prod/worker"
     mem_limit: 1536m
     depends_on:
-      db:
-        condition: service_healthy
       cache:
         condition: service_started
       seeder:
@@ -86,8 +63,6 @@ services:
     command: "./docker/prod/cron"
     mem_limit: 1536m
     depends_on:
-      db:
-        condition: service_healthy
       cache:
         condition: service_started
       seeder:
@@ -99,8 +74,6 @@ services:
     restart: on-failure
     mem_limit: 2048m
     depends_on:
-      db:
-        condition: service_healthy
       cache:
         condition: service_started
 
